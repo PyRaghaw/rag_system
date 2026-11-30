@@ -60,6 +60,5 @@ backend/app/data/uploaded_documents/*
 !backend/app/data/uploaded_documents/.gitkeep
 backend/data/*.db
 backend/data/*.sqlite3
-wb-policy doc.pdf
 *.pdf
 !sample_documents/*.pdf
