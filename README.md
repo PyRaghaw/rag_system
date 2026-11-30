@@ -1,11 +1,4 @@
-🐺 Wise Wolves RAG — Strict Enterprise Knowledge Assistant
-
-
-
-
-
-
-
+# 🐺 Wise Wolves RAG — Strict Enterprise Knowledge Assistant
 
 Wise Wolves RAG is an enterprise-grade, document-bounded Retrieval-Augmented Generation (RAG) system engineered to eliminate AI hallucinations with mathematical certainty. Built upon a fail-closed relevance gatekeeper, strict HNSW cosine vector search, hybrid retrieval, and real-time Server-Sent Events (SSE) token streaming.
 
