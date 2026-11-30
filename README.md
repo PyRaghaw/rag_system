@@ -177,5 +177,3 @@ npm run build
 📄 License
 
 This project is open source and available under the MIT License.
-
-This is the readme file....update this make it look professional and formla and don't give much details
