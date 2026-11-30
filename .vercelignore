@@ -2,16 +2,14 @@
 .git
 .gitignore
 *.md
+docs
 docker-compose.yml
-backend/docker-compose.yml
 backend/scripts
 backend/tests
 backend/.env.example
 frontend/.env.example
 sample_documents
 node_modules
-test zone
-scratch
 .venv
 __pycache__
 .pytest_cache
