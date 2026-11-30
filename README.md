@@ -152,6 +152,16 @@ Visit http://localhost:5173 in your browser.
 
 ---
 
+📁 Project Structure
+
+- `api/` — Vercel serverless FastAPI entrypoint (`api/index.py`).
+- `backend/` — FastAPI + LangGraph RAG backend, pgvector repositories, ingestion pipelines, and tests.
+- `frontend/` — React 19 + TypeScript + Vite client application.
+- `docs/` — Deployment and Vercel setup guides.
+- `sample_documents/` — Sample PDF, DOCX, and CSV fixtures for testing.
+
+---
+
 🧪 Testing
 
 Run backend tests for database persistence, strict grounding, and routing:
