@@ -17,16 +17,8 @@ except ImportError:
     import fitz
 
 from PIL import Image
+from app.config import get_image_dir
 from app.logging_config import logger
-
-
-def get_image_dir() -> Path:
-    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
-        d = Path(tempfile.gettempdir()) / "rag_data" / "extracted_images"
-    else:
-        d = Path(__file__).resolve().parent.parent / "data" / "extracted_images"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
 
 
 IMAGE_DIR = get_image_dir()
