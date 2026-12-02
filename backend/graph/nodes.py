@@ -20,8 +20,6 @@ from db.thread_repository import add_message
 from db.vector_repository import search_documents
 from graph.state import State
 
-UPLOAD_DIR = Path(__file__).resolve().parent.parent / "data" / "uploaded_documents"
-
 MAX_HISTORY_TURNS = 6
 
 _AMBIGUOUS_KEYWORDS = {
@@ -131,11 +129,16 @@ async def enterprise_retrieve(state: State) -> Dict[str, Any]:
         target_docs = list(selected_docs) or [
             d.metadata.get("document") for d in docs if d.metadata.get("document")
         ]
+        upload_dir = get_upload_dir().resolve()
         for doc_name in target_docs:
             if not doc_name or not doc_name.lower().endswith(".pdf"):
                 continue
-            pdf_path = UPLOAD_DIR / doc_name
-            if pdf_path.exists():
+            try:
+                safe_doc_name = sanitize_filename(doc_name)
+            except ValueError:
+                continue
+            pdf_path = (upload_dir / safe_doc_name).resolve()
+            if pdf_path.parent == upload_dir and pdf_path.exists():
                 try:
                     sec_snap = capture_section_snapshot(str(pdf_path), question, doc_name)
                     if sec_snap:
