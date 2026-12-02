@@ -30,12 +30,16 @@ async def get_thread_messages(thread_id: str) -> List[MessageOut]:
 @router.patch("/threads/{thread_id}")
 @router.patch("/conversations/{thread_id}")
 async def patch_thread(thread_id: str, payload: RenameThreadRequest) -> dict:
-    await rename_thread(thread_id, payload.title)
+    updated = await rename_thread(thread_id, payload.title)
+    if not updated:
+        raise HTTPException(status_code=404, detail=f"Thread not found: {thread_id}")
     return {"status": "renamed"}
 
 
 @router.delete("/threads/{thread_id}")
 @router.delete("/conversations/{thread_id}")
 async def remove_thread(thread_id: str) -> dict:
-    await delete_thread(thread_id)
+    deleted = await delete_thread(thread_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Thread not found: {thread_id}")
     return {"status": "deleted"}
