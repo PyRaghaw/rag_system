@@ -48,31 +48,31 @@ export const LandingPage: React.FC<LandingPageProps> = ({
       {/* 1. GLOBAL STICKY GLASS HEADER                                            */}
       {/* ========================================================================= */}
       <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-[#FEFAF6]/85 dark:bg-[#0B192C]/85 border-b border-[#D4B896]/70 dark:border-[#1E3E62] transition-colors">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-4">
           {/* Brand Logo & Title */}
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#0C1E3D] dark:bg-[#EADBC8] text-[#FEFAF6] dark:text-[#0C1E3D] flex items-center justify-center shadow-md font-display font-black text-sm tracking-wider border border-[#D4B896]">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="w-10 h-10 shrink-0 rounded-xl bg-[#0C1E3D] dark:bg-[#EADBC8] text-[#FEFAF6] dark:text-[#0C1E3D] flex items-center justify-center shadow-md font-display font-black text-sm tracking-wider border border-[#D4B896]">
               WW
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="font-display font-black text-base sm:text-lg tracking-tight text-[#0C1E3D] dark:text-[#FEFAF6]">
+                <span className="font-display font-black text-base sm:text-lg tracking-tight text-[#0C1E3D] dark:text-[#FEFAF6] whitespace-nowrap">
                   Wise Wolves RAG
                 </span>
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md bg-[#F5EBE1] dark:bg-[#102C57] text-[#0C1E3D] dark:text-[#EADBC8] border border-[#D4B896] dark:border-[#24487A]">
+                <span className="hidden lg:inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md bg-[#F5EBE1] dark:bg-[#102C57] text-[#0C1E3D] dark:text-[#EADBC8] border border-[#D4B896] dark:border-[#24487A] whitespace-nowrap shrink-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                   TCS Hackathon
                 </span>
               </div>
-              <p className="text-[11px] text-[#455A7A] dark:text-[#B8C9E0] font-semibold hidden sm:block">
+              <p className="text-[11px] text-[#455A7A] dark:text-[#B8C9E0] font-semibold hidden sm:block whitespace-nowrap">
                 Strict Document-Only Enterprise Intelligence
               </p>
             </div>
           </div>
 
           {/* Nav Links & Controls */}
-          <div className="flex items-center gap-3 sm:gap-6">
-            <nav className="hidden md:flex items-center gap-7 text-xs font-bold text-[#1B2D4B] dark:text-[#B8C9E0]">
+          <div className="flex items-center gap-3 sm:gap-5 shrink-0">
+            <nav className="hidden md:flex items-center gap-6 text-xs font-bold text-[#1B2D4B] dark:text-[#B8C9E0] whitespace-nowrap">
               <a href="#features" className="hover:text-[#0C1E3D] dark:hover:text-[#FEFAF6] transition-colors relative py-1 group">
                 Features
                 <span className="absolute bottom-0 left-0 w-0 h-0.5 bg-[#0C1E3D] dark:bg-[#EADBC8] transition-all duration-200 group-hover:w-full" />
@@ -107,18 +107,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   onClick={() => onOpenAuth('signin')}
-                  className="px-3 sm:px-4 py-2 rounded-xl text-[#0C1E3D] dark:text-[#FEFAF6] hover:bg-[#F5EBE1] dark:hover:bg-[#102C57] font-bold text-xs sm:text-sm transition-colors cursor-pointer"
+                  className="px-3 sm:px-4 py-2 rounded-xl text-[#0C1E3D] dark:text-[#FEFAF6] hover:bg-[#F5EBE1] dark:hover:bg-[#102C57] font-bold text-xs sm:text-sm transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => onOpenAuth('signup')}
-                  className="px-4 sm:px-5 py-2.5 rounded-xl bg-[#0C1E3D] hover:bg-[#15386B] dark:bg-[#EADBC8] dark:hover:bg-[#FEFAF6] text-[#FEFAF6] dark:text-[#0C1E3D] font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-md hover:shadow-lg cursor-pointer"
+                  className="px-4 sm:px-5 py-2.5 rounded-xl bg-[#0C1E3D] hover:bg-[#15386B] dark:bg-[#EADBC8] dark:hover:bg-[#FEFAF6] text-[#FEFAF6] dark:text-[#0C1E3D] font-extrabold text-xs sm:text-sm flex items-center gap-1.5 transition-all shadow-md hover:shadow-lg cursor-pointer whitespace-nowrap"
                 >
                   <span>Sign Up</span>
                   <ArrowRight className="w-3.5 h-3.5" />
