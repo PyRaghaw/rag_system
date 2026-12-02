@@ -188,7 +188,9 @@ html, body, #root {
   position: relative;
   display: inline-flex;
   align-items: center;
+  width: 55px;
   height: 22px;
+  flex-shrink: 0;
   border-radius: 2em;
   box-shadow: 0 0 0 2px #D4B896;
   aspect-ratio: 212.4992 / 84.4688;
