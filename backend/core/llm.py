@@ -147,11 +147,20 @@ class OpenRouterAsyncAdapter:
         }
 
         try:
+            retryable = {429, 502, 503, 504}
             async with httpx.AsyncClient(timeout=30.0) as client:
-                resp = await client.post(self.base_url, headers=headers, json=body)
-                if resp.status_code != 200:
+                resp = None
+                for attempt in range(3):
+                    resp = await client.post(self.base_url, headers=headers, json=body)
+                    if resp.status_code == 200 or resp.status_code not in retryable:
+                        break
+                    await asyncio.sleep(0.5 * (2**attempt))
+
+                if resp is None or resp.status_code != 200:
+                    status = resp.status_code if resp is not None else "N/A"
+                    text_body = resp.text[:200] if resp is not None else ""
                     logger.warning(
-                        f"OpenRouter returned status {resp.status_code}: {resp.text}. Falling back to deterministic synthesizer."
+                        f"OpenRouter returned status {status}: {text_body}. Falling back to deterministic synthesizer."
                     )
                     return await DeterministicFallbackLLM(self.temperature).ainvoke(messages_or_prompt)
 
