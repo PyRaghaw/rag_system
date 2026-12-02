@@ -20,30 +20,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   if (!isOpen) return null;
 
   // Determine active profile preset based on threshold and chunks
-  const isStrict = settings.similarityThreshold >= 0.74 && settings.retrievedChunks <= 4 && settings.groundingMode === 'Documents Only';
-  const isFast = settings.similarityThreshold <= 0.66 && settings.retrievedChunks <= 3;
-  const isBalanced = !isStrict && !isFast && Math.abs(settings.similarityThreshold - 0.70) <= 0.04;
+  const isStrict = settings.similarityThreshold >= 0.35 && settings.retrievedChunks <= 4 && settings.groundingMode === 'Documents Only';
+  const isFast = settings.similarityThreshold <= 0.21 && settings.retrievedChunks <= 3;
+  const isBalanced = !isStrict && !isFast && Math.abs(settings.similarityThreshold - 0.25) <= 0.04;
   const isCustom = !isStrict && !isFast && !isBalanced;
 
   const applyPreset = (preset: 'strict' | 'balanced' | 'fast') => {
     if (preset === 'strict') {
       onUpdateSettings({
         ...settings,
-        similarityThreshold: 0.75,
+        similarityThreshold: 0.38,
         retrievedChunks: 4,
         groundingMode: 'Documents Only',
       });
     } else if (preset === 'balanced') {
       onUpdateSettings({
         ...settings,
-        similarityThreshold: 0.70,
-        retrievedChunks: 6,
+        similarityThreshold: 0.25,
+        retrievedChunks: 5,
         groundingMode: 'Hybrid',
       });
     } else if (preset === 'fast') {
       onUpdateSettings({
         ...settings,
-        similarityThreshold: 0.65,
+        similarityThreshold: 0.20,
         retrievedChunks: 3,
         groundingMode: 'Hybrid',
       });
@@ -142,7 +142,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
                 <div className={`text-[9px] font-mono mt-2 pt-1.5 border-t ${isStrict ? 'border-white/20 dark:border-black/20' : 'border-[#DAC0A3]/50'}`}>
-                  Cosine: 0.75 | Top-4
+                  Cosine: 0.38 | Top-4
                 </div>
               </button>
 
@@ -167,7 +167,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
                 <div className={`text-[9px] font-mono mt-2 pt-1.5 border-t ${isBalanced ? 'border-white/20 dark:border-black/20' : 'border-[#DAC0A3]/50'}`}>
-                  Cosine: 0.70 | Top-6
+                  Cosine: 0.25 | Top-5
                 </div>
               </button>
 
@@ -192,7 +192,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                 </div>
                 <div className={`text-[9px] font-mono mt-2 pt-1.5 border-t ${isFast ? 'border-white/20 dark:border-black/20' : 'border-[#DAC0A3]/50'}`}>
-                  Cosine: 0.65 | Top-3
+                  Cosine: 0.20 | Top-3
                 </div>
               </button>
             </div>
@@ -272,8 +272,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   </div>
                   <input
                     type="range"
-                    min={0.5}
-                    max={0.95}
+                    min={0.15}
+                    max={0.85}
                     step={0.01}
                     value={settings.similarityThreshold}
                     onChange={(e) =>
@@ -282,9 +282,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     className="w-full accent-[#102C57] dark:accent-[#FEFAF6] cursor-pointer"
                   />
                   <div className="flex justify-between text-[10px] font-mono text-[#102C57]/60 dark:text-[#DAC0A3]">
-                    <span>0.50 (Permissive)</span>
-                    <span className="font-bold">0.72 (Balanced Default)</span>
-                    <span>0.95 (Ultra-Strict)</span>
+                    <span>0.15 (Permissive)</span>
+                    <span className="font-bold">0.25 (Balanced Default)</span>
+                    <span>0.85 (Ultra-Strict)</span>
                   </div>
                 </div>
 
