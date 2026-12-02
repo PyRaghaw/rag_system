@@ -11,7 +11,7 @@ from typing import Any, Dict, List
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 
-from app.config import settings
+from app.config import get_upload_dir, sanitize_filename, settings
 from app.logging_config import logger
 from core.llm import get_llm
 from core.visual_extractor import capture_section_snapshot
@@ -109,7 +109,8 @@ def _has_visual_intent(question: str) -> bool:
 async def enterprise_retrieve(state: State) -> Dict[str, Any]:
     question = _answer_question(state)
     selected_docs = state.get("selected_documents") or []
-    docs = await search_documents(question, k=settings.top_k, filter_documents=selected_docs)
+    k = state.get("top_k") or settings.top_k
+    docs = await search_documents(question, k=k, filter_documents=selected_docs)
 
     top_score = max([d.metadata.get("similarity", 0.0) for d in docs], default=0.0)
 
