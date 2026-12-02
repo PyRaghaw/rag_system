@@ -708,7 +708,7 @@ export const App: React.FC = () => {
                       images: apiImages,
                       isRefusal,
                       isAmbiguous,
-                      retrievalConfidence: 'High',
+                      retrievalConfidence,
                       chunksSearched: selectedDocs.reduce((acc, d) => acc + d.chunksCount, 0),
                       sourcesUsedCount: apiSources.length,
                       documentsSearchedCount: selectedDocs.length,
@@ -722,7 +722,11 @@ export const App: React.FC = () => {
             throw new Error(err);
           },
         },
-        selectedDocNames
+        selectedDocNames,
+        {
+          topK: settings.retrievedChunks,
+          similarityThreshold: settings.similarityThreshold,
+        }
       );
 
       if (streamDone) return;
@@ -1002,11 +1006,30 @@ export const App: React.FC = () => {
           onClose={() => setIsKnowledgeManagerOpen(false)}
           onOpenUpload={() => setIsUploadOpen(true)}
           onDeleteDocument={handleDeleteDocument}
-          onReindexDocument={(id) => {
+          onReindexDocument={async (id) => {
             const targetDoc = documents.find((d) => d.id === id);
-            toast.success('Embeddings Re-indexed', {
-              description: `HNSW vector index rebuilt for ${targetDoc?.name || 'document'}.`,
-            });
+            if (!targetDoc) return;
+            const toastId = toast.loading(`Re-indexing ${targetDoc.name}...`);
+            try {
+              const res = await reindexDocument(targetDoc.name);
+              const count = res.chunks_ingested ?? res.chunks ?? targetDoc.chunksCount;
+              setDocuments((prev) =>
+                prev.map((d) =>
+                  d.id === id
+                    ? { ...d, chunksCount: count, size: `${count} chunks`, status: 'ready' }
+                    : d
+                )
+              );
+              toast.success('Embeddings Re-indexed', {
+                id: toastId,
+                description: `Re-indexed ${targetDoc.name} (${count} chunks) in pgvector.`,
+              });
+            } catch (err: any) {
+              toast.error('Failed to re-index document', {
+                id: toastId,
+                description: err?.message || 'Source file not available on server',
+              });
+            }
           }}
         />
       )}
