@@ -97,7 +97,10 @@ async def ingest(
             )
 
         # Store permanently on disk so section snapshots & visual citations can be served
-        dest_path = UPLOAD_DIR / filename
+        dest_path = (upload_dir / filename).resolve()
+        if dest_path.parent != upload_dir:
+            raise HTTPException(status_code=400, detail="Invalid upload destination path.")
+
         with open(dest_path, "wb") as f_out:
             f_out.write(content)
 
@@ -110,9 +113,11 @@ async def ingest(
                 )
             )
         except ValueError as ve:
+            dest_path.unlink(missing_ok=True)
             logger.warning(f"Ingestion validation failed for {filename}: {ve}")
             raise HTTPException(status_code=400, detail=str(ve)) from ve
         except Exception as exc:
+            dest_path.unlink(missing_ok=True)
             logger.exception(f"Ingestion failed for {filename}")
             raise HTTPException(status_code=500, detail="Document processing failed") from exc
 
@@ -129,23 +134,33 @@ async def get_documents() -> List[DocumentInfo]:
 @router.get("/documents/{filename}/images")
 async def get_document_images_endpoint(filename: str) -> List[Dict[str, Any]]:
     """Lists all extracted images and diagrams for a given document."""
-    return await get_images_by_document(filename)
+    try:
+        safe_name = sanitize_filename(filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    return await get_images_by_document(safe_name)
 
 
 @router.get("/documents/images/{image_id}")
 async def serve_document_image(image_id: str):
     """Serves an extracted document image binary with appropriate cache headers."""
-    record = await get_image_by_id(image_id)
-    if not record or not record.get("file_path"):
-        raise HTTPException(status_code=404, detail=f"Image not found: {image_id}")
+    try:
+        safe_image_id = sanitize_filename(image_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
-    file_path = record["file_path"]
-    if not os.path.exists(file_path):
-        raise HTTPException(status_code=404, detail=f"Image file missing on disk: {image_id}")
+    record = await get_image_by_id(safe_image_id)
+    if not record or not record.get("file_path"):
+        raise HTTPException(status_code=404, detail=f"Image not found: {safe_image_id}")
+
+    image_dir = get_image_dir().resolve()
+    file_path = Path(record["file_path"]).resolve()
+    if file_path.parent != image_dir or not file_path.exists():
+        raise HTTPException(status_code=404, detail=f"Image file missing on disk: {safe_image_id}")
 
     mime_type = record.get("mime_type") or "image/png"
     return FileResponse(
-        file_path,
+        str(file_path),
         media_type=mime_type,
         headers={"Cache-Control": "public, max-age=86400"},
     )
