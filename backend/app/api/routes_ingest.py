@@ -169,16 +169,55 @@ async def serve_document_image(image_id: str):
 @router.delete("/documents/{filename}", response_model=DeleteDocumentResponse)
 async def delete_document(filename: str) -> DeleteDocumentResponse:
     """Deletes all chunks, embeddings, and extracted images for a document."""
-    deleted_chunks = await delete_documents_by_filename(filename)
-    deleted_images = await delete_images_by_document(filename)
+    try:
+        safe_name = sanitize_filename(filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    deleted_chunks = await delete_documents_by_filename(safe_name)
+    deleted_images = await delete_images_by_document(safe_name)
 
     # Delete original document from disk if stored
-    original_file = UPLOAD_DIR / filename
-    original_file.unlink(missing_ok=True)
+    upload_dir = get_upload_dir().resolve()
+    original_file = (upload_dir / safe_name).resolve()
+    if original_file.parent == upload_dir:
+        original_file.unlink(missing_ok=True)
 
     if deleted_chunks == 0 and deleted_images == 0:
         raise HTTPException(
             status_code=404,
-            detail=f"Document not found or already deleted: {filename}"
+            detail=f"Document not found or already deleted: {safe_name}"
         )
-    return DeleteDocumentResponse(filename=filename, chunks_deleted=deleted_chunks)
+    return DeleteDocumentResponse(filename=safe_name, chunks_deleted=deleted_chunks)
+
+
+@router.post("/documents/{filename}/reindex", response_model=IngestResponse)
+async def reindex_document(filename: str) -> IngestResponse:
+    """Re-indexes an uploaded document from disk by replacing its vector chunks and images."""
+    try:
+        safe_name = sanitize_filename(filename)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    upload_dir = get_upload_dir().resolve()
+    source_path = (upload_dir / safe_name).resolve()
+    if source_path.parent != upload_dir or not source_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Source file not available on disk to re-index: {safe_name}",
+        )
+
+    await delete_documents_by_filename(safe_name)
+    await delete_images_by_document(safe_name)
+
+    try:
+        result = await ingest_document(str(source_path), original_filename=safe_name)
+        return IngestResponse(
+            filename=safe_name,
+            chunks_ingested=result["chunks_ingested"],
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve)) from ve
+    except Exception as exc:
+        logger.exception(f"Re-index failed for {safe_name}")
+        raise HTTPException(status_code=500, detail="Document re-indexing failed") from exc
