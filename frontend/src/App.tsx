@@ -21,6 +21,8 @@ import type { DocumentItem, ChatMessage, CitationSource, AppSettings, UserAccoun
 import {
   checkHealth,
   deleteDocument,
+  getDocuments,
+  reindexDocument,
   streamChat,
   uploadDocuments,
   getConversations,
@@ -99,11 +101,11 @@ export const App: React.FC = () => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [mobileDrawer, setMobileDrawer] = useState<'none' | 'history' | 'sources'>('none');
 
-  // App Settings State
+  // App Settings State (Calibrated to backend similarity scale)
   const [settings, setSettings] = useState<AppSettings>({
     aiModel: 'gpt-4o',
     retrievedChunks: 5,
-    similarityThreshold: 0.72,
+    similarityThreshold: 0.25,
     citationBehavior: 'Required',
     groundingMode: 'Documents Only',
   });
@@ -171,7 +173,14 @@ export const App: React.FC = () => {
     } catch (e) {}
 
     try {
-      const msgs = await getConversationMessages(threadId);
+      const [msgs, backendDocs] = await Promise.all([
+        getConversationMessages(threadId),
+        getDocuments().catch(() => []),
+      ]);
+      const chunkCountByName = new Map<string, number>(
+        (backendDocs || []).map((d) => [d.filename, d.chunk_count])
+      );
+
       const mapped: ChatMessage[] = (msgs || []).map((m) => ({
         id: m.id,
         sender: m.role,
