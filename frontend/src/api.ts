@@ -85,6 +85,9 @@ export interface SourceCitationApi {
   page?: number | null;
   section?: string | null;
   snippet: string;
+  confidence?: number | null;
+  similarity?: number | null;
+  score?: number | null;
 }
 
 export interface ImageAttachmentApi {
@@ -105,9 +108,15 @@ export interface ChatResponseApi {
   needs_clarification: boolean;
   sources: SourceCitationApi[];
   images?: ImageAttachmentApi[];
+  top_similarity?: number | null;
   thread_id: string;
   conversation_id?: string;
   message_id?: string;
+}
+
+export interface ChatRequestOptions {
+  topK?: number;
+  similarityThreshold?: number;
 }
 
 export interface ChatStreamCallbacks {
@@ -123,7 +132,8 @@ export interface ChatStreamCallbacks {
 export async function sendChat(
   message: string,
   conversationId?: string,
-  documents?: string[]
+  documents?: string[],
+  options?: ChatRequestOptions
 ): Promise<ChatResponseApi> {
   return request<ChatResponseApi>('/api/chat', {
     method: 'POST',
@@ -134,6 +144,8 @@ export async function sendChat(
       conversation_id: conversationId,
       documents: documents || [],
       selected_documents: documents || [],
+      top_k: options?.topK,
+      similarity_threshold: options?.similarityThreshold,
     }),
   });
 }
@@ -142,7 +154,8 @@ export async function streamChat(
   message: string,
   conversationId: string | undefined,
   callbacks: ChatStreamCallbacks,
-  documents?: string[]
+  documents?: string[],
+  options?: ChatRequestOptions
 ): Promise<void> {
   const url = `${API_BASE_URL}/api/chat/stream`;
 
@@ -159,6 +172,8 @@ export async function streamChat(
       conversation_id: conversationId,
       documents: documents || [],
       selected_documents: documents || [],
+      top_k: options?.topK,
+      similarity_threshold: options?.similarityThreshold,
     }),
   });
 
