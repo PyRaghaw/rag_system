@@ -21,6 +21,8 @@ class State(TypedDict, total=False):
 
     # Retrieval
     selected_documents: List[str]
+    top_k: Optional[int]
+    similarity_threshold: Optional[float]
     rag_docs: List[Document]
     relevant_docs: List[Document]
     top_similarity_score: float
