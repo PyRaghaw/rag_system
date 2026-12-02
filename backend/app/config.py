@@ -81,6 +81,13 @@ class Settings(BaseSettings):
     mcp_tools_enabled: bool = False
     general_knowledge_enabled: bool = False
 
+    # Upload & Security Controls
+    max_upload_size_mb: int = 50
+    cors_origins: str = (
+        "http://localhost:5173,http://127.0.0.1:5173,"
+        "http://localhost:3000,http://127.0.0.1:3000"
+    )
+
     # Database
     database_url: str = ""
 
@@ -92,6 +99,24 @@ class Settings(BaseSettings):
 
     # Streamlit / Web UI
     backend_url: str = "http://localhost:8000"
+
+    @property
+    def cors_origins_list(self) -> List[str]:
+        raw = (self.cors_origins or "").strip()
+        if not raw:
+            return []
+        if raw.startswith("["):
+            try:
+                parsed = json.loads(raw)
+                if isinstance(parsed, list):
+                    return [str(o).strip().strip('"').strip("'") for o in parsed if str(o).strip()]
+            except json.JSONDecodeError:
+                pass
+        return [o.strip().strip('"').strip("'") for o in raw.split(",") if o.strip()]
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return max(1, self.max_upload_size_mb) * 1024 * 1024
 
     @field_validator("database_url", mode="before")
     @classmethod
