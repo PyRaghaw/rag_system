@@ -170,8 +170,11 @@ async def enterprise_retrieve(state: State) -> Dict[str, Any]:
 async def is_relevant(state: State) -> Dict[str, Any]:
     docs: List[Document] = state.get("rag_docs", [])
     selected_docs = state.get("selected_documents") or []
-    # If the user explicitly scoped specific documents, use a tuned threshold (0.22)
-    threshold = min(settings.similarity_threshold, 0.22) if selected_docs else settings.similarity_threshold
+    req_threshold = state.get("similarity_threshold")
+    if req_threshold is not None:
+        threshold = float(req_threshold)
+    else:
+        threshold = min(settings.similarity_threshold, 0.22) if selected_docs else settings.similarity_threshold
     images = state.get("images", [])
     question = _answer_question(state)
 
@@ -493,17 +496,20 @@ async def attach_sources(state: State) -> Dict[str, Any]:
                 "page": page,
                 "section": section,
                 "snippet": snippet,
+                "confidence": round(float(meta.get("similarity", 0.0)), 4),
             })
 
     images = state.get("images", [])
     # If no chunk sources but images found for visual query, attach image page as source
     if not sources and images:
+        top_sim = round(float(state.get("top_similarity_score", 0.0)), 4)
         for img in images:
             sources.append({
                 "document": img["document"],
                 "page": img.get("page", 1),
                 "section": img.get("section", "Visual Asset"),
                 "snippet": img.get("caption", "Extracted Document Image"),
+                "confidence": top_sim,
             })
 
     return {
