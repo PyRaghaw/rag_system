@@ -12,6 +12,7 @@ class SourceCitation(BaseModel):
     page: Optional[int] = None
     section: Optional[str] = None
     snippet: str
+    confidence: Optional[float] = None
 
     def __init__(self, **data: Any):
         if "document_name" not in data or not data["document_name"]:
