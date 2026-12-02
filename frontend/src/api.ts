@@ -299,6 +299,12 @@ export async function deleteDocument(filename: string): Promise<DeleteDocumentRe
   });
 }
 
+export async function reindexDocument(filename: string): Promise<IngestItemResponse> {
+  return request<IngestItemResponse>(`/api/documents/${encodeURIComponent(filename)}/reindex`, {
+    method: 'POST',
+  });
+}
+
 // Conversations API & Types
 export interface ConversationSummary {
   id: string;
