@@ -128,7 +128,7 @@ class Settings(BaseSettings):
                 or os.getenv("POSTGRES_URL")
                 or os.getenv("POSTGRES_URL_NON_POOLING")
                 or os.getenv("POSTGRES_PRISMA_URL")
-                or "postgresql+asyncpg://raghawshukla@localhost:5432/copilot_db"
+                or "postgresql+asyncpg://postgres:postgres@localhost:5432/copilot_db"
             )
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql+asyncpg://", 1)
