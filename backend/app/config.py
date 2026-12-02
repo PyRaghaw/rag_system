@@ -2,13 +2,46 @@
 
 Enforces strict document-only configuration for enterprise RAG assistant.
 """
+import json
 import os
+import tempfile
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, List
 
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+def sanitize_filename(filename: str) -> str:
+    """Return a safe basename, rejecting empty, hidden-traversal, or path-escaping names."""
+    if not filename or "\x00" in filename:
+        raise ValueError("Invalid filename.")
+    cleaned = filename.replace("\\", "/").strip()
+    base = Path(cleaned).name.strip()
+    if not base or base in {".", ".."} or "/" in base or "\\" in base:
+        raise ValueError(f"Invalid filename: {filename!r}")
+    return base
+
+
+def get_upload_dir() -> Path:
+    """Single source of truth for uploaded source document storage."""
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        d = Path(tempfile.gettempdir()) / "rag_data" / "uploaded_documents"
+    else:
+        d = Path(__file__).resolve().parent / "data" / "uploaded_documents"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
+
+
+def get_image_dir() -> Path:
+    """Single source of truth for extracted document image storage."""
+    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
+        d = Path(tempfile.gettempdir()) / "rag_data" / "extracted_images"
+    else:
+        d = Path(__file__).resolve().parent.parent / "data" / "extracted_images"
+    d.mkdir(parents=True, exist_ok=True)
+    return d
 
 
 class Settings(BaseSettings):
@@ -16,6 +49,9 @@ class Settings(BaseSettings):
         env_file=str(Path(__file__).resolve().parent.parent / ".env"),
         extra="ignore",
     )
+
+    # Environment
+    environment: str = "development"
 
     # Gemini LLM & Embeddings (Primary)
     gemini_api_key: str = ""
@@ -34,6 +70,7 @@ class Settings(BaseSettings):
     # Provider Selection
     llm_provider: str = "openrouter"
     embedding_provider: str = "gemini"
+    strict_embeddings: bool = False
 
     # Hard Relevance Gate & RAG Parameters (Configurable via SIMILARITY_THRESHOLD)
     similarity_threshold: float = 0.35
