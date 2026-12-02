@@ -6,7 +6,6 @@
 - Atomic document and asset deletion by filename
 """
 import os
-import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -14,6 +13,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 
 from app.api.schemas import DeleteDocumentResponse, DocumentInfo, IngestResponse
+from app.config import get_image_dir, get_upload_dir, sanitize_filename, settings
 from app.logging_config import logger
 from db.image_repository import (
     delete_images_by_document,
@@ -30,17 +30,26 @@ ALLOWED_EXTENSIONS = {
     ".csv", ".xlsx", ".xls", ".txt", ".md", ".json", ".yaml", ".yml"
 }
 
-
-def get_upload_dir() -> Path:
-    if os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
-        d = Path(tempfile.gettempdir()) / "rag_data" / "uploaded_documents"
-    else:
-        d = Path(__file__).resolve().parent.parent / "data" / "uploaded_documents"
-    d.mkdir(parents=True, exist_ok=True)
-    return d
-
-
 UPLOAD_DIR = get_upload_dir()
+_READ_CHUNK_BYTES = 1024 * 1024  # 1 MiB
+
+
+async def _read_upload_bounded(upload: UploadFile, max_bytes: int, filename: str) -> bytes:
+    """Read an uploaded file in chunks while enforcing a hard byte limit."""
+    chunks: List[bytes] = []
+    total = 0
+    while True:
+        chunk = await upload.read(_READ_CHUNK_BYTES)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > max_bytes:
+            raise HTTPException(
+                status_code=413,
+                detail=f"File '{filename}' exceeds maximum allowed size of {settings.max_upload_size_mb} MB.",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
 
 
 @router.post("/ingest", response_model=List[IngestResponse])
@@ -62,9 +71,15 @@ async def ingest(
         )
 
     responses: List[IngestResponse] = []
+    upload_dir = get_upload_dir().resolve()
 
     for upload in upload_list:
-        filename = upload.filename or "document.bin"
+        raw_filename = upload.filename or "document.bin"
+        try:
+            filename = sanitize_filename(raw_filename)
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
         ext = Path(filename).suffix.lower()
 
         if ext not in ALLOWED_EXTENSIONS:
@@ -74,7 +89,7 @@ async def ingest(
                 detail=f"Unsupported file format '{ext}'. Supported formats: {allowed_str}"
             )
 
-        content = await upload.read()
+        content = await _read_upload_bounded(upload, settings.max_upload_bytes, filename)
         if not content:
             raise HTTPException(
                 status_code=400,
