@@ -43,3 +43,34 @@ async def get_session() -> AsyncIterator[AsyncSession]:
         except Exception:
             await session.rollback()
             raise
+
+
+async def ensure_database_schema() -> None:
+    """Create pgvector extension, ORM tables, HNSW vector index, and GIN FTS index."""
+    from db.models import Base
+
+    async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
+        await conn.run_sync(Base.metadata.create_all)
+
+        # Ensure HNSW cosine index for fast vector similarity search
+        try:
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_documents_embedding_hnsw "
+                    "ON documents USING hnsw (embedding vector_cosine_ops);"
+                )
+            )
+        except Exception as exc:
+            logger.debug(f"HNSW index creation skipped/notice: {exc}")
+
+        # Ensure GIN full-text search index for fast hybrid keyword retrieval
+        try:
+            await conn.execute(
+                text(
+                    "CREATE INDEX IF NOT EXISTS idx_documents_content_fts "
+                    "ON documents USING gin (to_tsvector('english', content));"
+                )
+            )
+        except Exception as exc:
+            logger.debug(f"GIN FTS index creation skipped/notice: {exc}")
