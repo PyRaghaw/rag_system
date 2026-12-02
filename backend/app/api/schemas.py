@@ -29,6 +29,8 @@ class ChatRequest(BaseModel):
     conversation_id: Optional[str] = None
     documents: Optional[List[str]] = None
     selected_documents: Optional[List[str]] = None
+    top_k: Optional[int] = None
+    similarity_threshold: Optional[float] = None
 
     def get_query(self) -> str:
         return (self.question or self.message or "").strip()
@@ -39,6 +41,16 @@ class ChatRequest(BaseModel):
     def get_selected_documents(self) -> List[str]:
         docs = self.selected_documents or self.documents or []
         return [d.strip() for d in docs if d and d.strip()]
+
+    def get_top_k(self) -> Optional[int]:
+        if self.top_k is None:
+            return None
+        return max(1, min(20, int(self.top_k)))
+
+    def get_similarity_threshold(self) -> Optional[float]:
+        if self.similarity_threshold is None:
+            return None
+        return max(0.05, min(0.95, float(self.similarity_threshold)))
 
 
 class ImageAttachment(BaseModel):
@@ -59,6 +71,7 @@ class ChatResponse(BaseModel):
     needs_clarification: bool = False
     sources: List[SourceCitation] = []
     images: List[ImageAttachment] = []
+    top_similarity: Optional[float] = None
     thread_id: str
     conversation_id: Optional[str] = None
     message_id: Optional[str] = None
