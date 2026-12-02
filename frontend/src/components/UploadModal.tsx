@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { DocumentItem } from '../types/rag';
 import { uploadDocuments } from '../api';
+import { toast } from 'sonner';
 
 interface UploadModalProps {
   isOpen: boolean;
@@ -32,24 +33,22 @@ export const UploadModal: React.FC<UploadModalProps> = ({
     setIsProcessing(true);
     setPipelineStep(1); // Upload
 
-    try {
-      // Step 2: Extraction
-      setTimeout(() => setPipelineStep(2), 600);
-      // Step 3: Chunking
-      setTimeout(() => setPipelineStep(3), 1200);
-      // Step 4: Embedding
-      setTimeout(() => setPipelineStep(4), 1800);
+    const t2 = window.setTimeout(() => setPipelineStep(2), 600);
+    const t3 = window.setTimeout(() => setPipelineStep(3), 1200);
+    const t4 = window.setTimeout(() => setPipelineStep(4), 1800);
 
-      // Attempt Real Backend Upload
+    try {
+      // Real Backend Upload & Ingestion
       const res = await uploadDocuments([file]);
       setPipelineStep(5); // Indexed
       setIsProcessing(false);
 
+      const chunkCount = (res && (res[0]?.chunks_ingested ?? res[0]?.chunks)) || 0;
       const newDoc: DocumentItem = {
-        id: `doc-${Date.now()}`,
+        id: `doc-${file.name}`,
         name: file.name,
-        size: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-        chunksCount: (res && res[0]?.chunks_ingested) || 0,
+        size: `${chunkCount} chunks`,
+        chunksCount: chunkCount,
         status: 'ready',
         uploadDate: new Date().toISOString().split('T')[0],
         category: '',
@@ -57,15 +56,23 @@ export const UploadModal: React.FC<UploadModalProps> = ({
       };
 
       onAddDocument(newDoc);
-    } catch {
+    } catch (err: any) {
       setIsProcessing(false);
       setPipelineStep(0);
       setUploadedDocName('');
+      toast.error('Failed to ingest document(s)', {
+        description: err?.message || 'Check backend server logs',
+      });
+    } finally {
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+      window.clearTimeout(t4);
     }
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
+    e.stopPropagation();
     if (e.dataTransfer.files && e.dataTransfer.files[0]) {
       handleUpload(e.dataTransfer.files[0]);
     }
