@@ -93,12 +93,16 @@ async def add_message(
         return message.id
 
 
-async def delete_thread(thread_id: str) -> None:
+async def delete_thread(thread_id: str) -> bool:
     async with get_session() as session:
         await session.execute(delete(Message).where(Message.thread_id == thread_id))
-        await session.execute(delete(Thread).where(Thread.id == thread_id))
+        result = await session.execute(delete(Thread).where(Thread.id == thread_id))
+        return (result.rowcount or 0) > 0
 
 
-async def rename_thread(thread_id: str, title: str) -> None:
+async def rename_thread(thread_id: str, title: str) -> bool:
     async with get_session() as session:
-        await session.execute(update(Thread).where(Thread.id == thread_id).values(title=title))
+        result = await session.execute(
+            update(Thread).where(Thread.id == thread_id).values(title=title)
+        )
+        return (result.rowcount or 0) > 0
