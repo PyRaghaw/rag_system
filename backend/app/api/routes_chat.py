@@ -47,6 +47,8 @@ async def chat(payload: ChatRequest) -> ChatResponse:
                 "thread_id": thread_id,
                 "chat_history": chat_history,
                 "selected_documents": selected_docs,
+                "top_k": payload.get_top_k(),
+                "similarity_threshold": payload.get_similarity_threshold(),
             }
         )
     except Exception as exc:
@@ -62,6 +64,7 @@ async def chat(payload: ChatRequest) -> ChatResponse:
         needs_clarification=result.get("needs_clarification", False),
         sources=result.get("sources", []),
         images=result.get("images", []),
+        top_similarity=round(float(result.get("top_similarity_score", 0.0)), 4),
         thread_id=thread_id,
         conversation_id=thread_id,
     )
@@ -93,6 +96,8 @@ async def chat_stream(payload: ChatRequest):
                 "thread_id": thread_id,
                 "chat_history": chat_history,
                 "selected_documents": selected_docs,
+                "top_k": payload.get_top_k(),
+                "similarity_threshold": payload.get_similarity_threshold(),
             }
 
             app = get_app()
@@ -138,6 +143,7 @@ async def chat_stream(payload: ChatRequest):
                     "needs_clarification": final_state.get("needs_clarification", False),
                     "sources": final_state.get("sources", []),
                     "images": final_state.get("images", []),
+                    "top_similarity": round(float(final_state.get("top_similarity_score", 0.0)), 4),
                     "thread_id": thread_id,
                     "conversation_id": thread_id,
                 },
