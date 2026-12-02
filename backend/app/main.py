@@ -91,31 +91,33 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
+@app.get("/")
+async def root() -> dict:
+    return {
+        "service": "Strict Enterprise Knowledge Assistant",
+        "version": "2.0.0",
+        "docs": "/docs",
+        "health": "/health",
+    }
+
+
 @app.get("/health")
 @app.get("/api/health")
 async def health() -> dict:
+    db_status = "connected"
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        logger.warning(f"Health check DB probe failed: {exc}")
+        db_status = "unavailable"
+
     return {
         "status": "ok",
         "service": "rag-api",
         "mode": "strict_document_only",
+        "database": db_status,
     }
-
-
-from db.models import Base
-from db.session import engine
-
-
-@app.on_event("startup")
-async def on_startup() -> None:
-    logger.info(f"Starting Strict Enterprise Knowledge Assistant on {settings.app_host}:{settings.app_port}")
-    try:
-        from sqlalchemy import text
-        async with engine.begin() as conn:
-            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector;"))
-            await conn.run_sync(Base.metadata.create_all)
-        logger.info("Database tables verified and synchronized.")
-    except Exception as exc:
-        logger.warning(f"Database table sync notice: {exc}")
 
 
 if __name__ == "__main__":
