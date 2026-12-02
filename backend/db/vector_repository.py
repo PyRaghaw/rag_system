@@ -88,16 +88,28 @@ async def search_documents(
 
         kw_rows = []
         if meaningful_kw:
-            kw_clauses = [Document.content.ilike(f"%{kw}%") for kw in meaningful_kw[:5]]
-            kw_stmt = select(Document, distance_col).where(or_(*kw_clauses))
+            fts_query = func.plainto_tsquery("english", " ".join(meaningful_kw[:6]))
+            fts_vec = func.to_tsvector("english", Document.content)
+            kw_stmt = select(Document, distance_col).where(fts_vec.op("@@")(fts_query))
             if active_filters:
                 filter_clauses = [
                     func.lower(doc_name_expr) == f.lower() for f in active_filters
                 ]
                 kw_stmt = kw_stmt.where(or_(*filter_clauses))
-            kw_stmt = kw_stmt.order_by(distance_col).limit(k)
+            kw_stmt = kw_stmt.order_by(func.ts_rank_cd(fts_vec, fts_query).desc(), distance_col).limit(k)
             kw_result = await session.execute(kw_stmt)
             kw_rows = kw_result.all()
+
+            if not kw_rows:
+                kw_clauses = [Document.content.ilike(f"%{kw}%") for kw in meaningful_kw[:5]]
+                fallback_stmt = select(Document, distance_col).where(or_(*kw_clauses))
+                if active_filters:
+                    filter_clauses = [
+                        func.lower(doc_name_expr) == f.lower() for f in active_filters
+                    ]
+                    fallback_stmt = fallback_stmt.where(or_(*filter_clauses))
+                fallback_stmt = fallback_stmt.order_by(distance_col).limit(k)
+                kw_rows = (await session.execute(fallback_stmt)).all()
 
     # Combine and deduplicate preserving best ranking
     seen_ids = set()
