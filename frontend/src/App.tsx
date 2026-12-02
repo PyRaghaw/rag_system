@@ -195,7 +195,7 @@ export const App: React.FC = () => {
           section: s.section || 'Extracted Section',
           page: s.page || 1,
           textSnippet: s.snippet || '',
-          confidence: 0.94,
+          confidence: Number(s.confidence ?? s.similarity ?? s.score ?? 0),
           fullSectionContent: s.snippet || '',
         })),
         images: (m.images || []).map((img: any) => ({
@@ -210,7 +210,7 @@ export const App: React.FC = () => {
       }));
       setMessages(mapped);
 
-      // 2. Also inspect sources in these messages to make sure referenced documents are included
+      // 2. Also inspect sources in these messages to make sure referenced documents are included with real chunk counts
       const referencedDocNames = new Set<string>();
       (msgs || []).forEach((m) => {
         (m.sources || []).forEach((s: any) => {
@@ -222,13 +222,23 @@ export const App: React.FC = () => {
         });
       });
 
+      // Enrich saved threadDocs with live chunk counts from PostgreSQL
+      threadDocs = threadDocs.map((d) => {
+        const liveCount = chunkCountByName.get(d.name);
+        if (liveCount !== undefined) {
+          return { ...d, chunksCount: liveCount, size: `${liveCount} chunks` };
+        }
+        return d;
+      });
+
       referencedDocNames.forEach((name) => {
         if (!threadDocs.some((d) => d.name === name)) {
+          const liveCount = chunkCountByName.get(name) ?? 0;
           threadDocs.push({
             id: `doc-${name}`,
             name: name,
-            size: 'Referenced in chat',
-            chunksCount: 1,
+            size: `${liveCount} chunks`,
+            chunksCount: liveCount,
             status: 'ready',
             uploadDate: new Date().toISOString().split('T')[0],
             category: '',
@@ -412,6 +422,41 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Sync real chunk counts from PostgreSQL whenever Knowledge Base Manager opens
+  React.useEffect(() => {
+    if (!isKnowledgeManagerOpen) return;
+    getDocuments()
+      .then((backendDocs) => {
+        if (!backendDocs) return;
+        const countMap = new Map(backendDocs.map((d) => [d.filename, d.chunk_count]));
+        setDocuments((prev) => {
+          const updated = prev.map((d) => {
+            const c = countMap.get(d.name);
+            return c !== undefined ? { ...d, chunksCount: c, size: `${c} chunks` } : d;
+          });
+          // Include backend-indexed docs not yet in local list (unselected so active chat scope stays clean)
+          if (currentUser && !currentUser.isGuest) {
+            for (const bd of backendDocs) {
+              if (!updated.some((d) => d.name === bd.filename)) {
+                updated.push({
+                  id: `doc-${bd.filename}`,
+                  name: bd.filename,
+                  size: `${bd.chunk_count} chunks`,
+                  chunksCount: bd.chunk_count,
+                  status: 'ready',
+                  uploadDate: new Date().toISOString().split('T')[0],
+                  category: '',
+                  selected: false,
+                });
+              }
+            }
+          }
+          return updated;
+        });
+      })
+      .catch(() => {});
+  }, [isKnowledgeManagerOpen, currentUser]);
+
   // Global File Ingestion Handler
   const handleGlobalFilesUpload = async (files: File[]) => {
     const toastId = toast.loading(`Indexing ${files.length} document${files.length > 1 ? 's' : ''}...`);
@@ -553,6 +598,7 @@ export const App: React.FC = () => {
     try {
       let partialAnswer = '';
       let streamDone = false;
+      let streamTopSimilarity = 0;
 
       // Real-time assistant bubble placeholder
       const initialAiMsg: ChatMessage = {
@@ -589,7 +635,10 @@ export const App: React.FC = () => {
           onValidation: () => {
             setSearchProgressStep(1);
           },
-          onRetrieval: () => {
+          onRetrieval: (retData) => {
+            if (typeof retData?.top_similarity === 'number') {
+              streamTopSimilarity = retData.top_similarity;
+            }
             setSearchProgressStep(2);
           },
           onRelevanceGate: () => {
@@ -617,13 +666,14 @@ export const App: React.FC = () => {
               fetchConversations();
             }
 
+            const effectiveTopSim = Number(doneData.top_similarity ?? streamTopSimilarity ?? 0);
             const apiSources: CitationSource[] = (doneData.sources || []).map((s, idx) => ({
               id: `src-${idx}-${Date.now()}`,
               docName: s.document_name || s.document || 'Document',
               section: s.section || 'Extracted Section',
               page: s.page || 1,
               textSnippet: s.snippet || '',
-              confidence: 0.94,
+              confidence: Number(s.confidence ?? s.similarity ?? s.score ?? effectiveTopSim ?? 0),
               fullSectionContent: s.snippet || '',
             }));
 
@@ -639,6 +689,13 @@ export const App: React.FC = () => {
 
             const isRefusal = !doneData.found || !doneData.grounded;
             const isAmbiguous = doneData.needs_clarification;
+            const bestConf = Math.max(
+              effectiveTopSim,
+              ...apiSources.map((src) => src.confidence || 0),
+              0
+            );
+            const retrievalConfidence: 'High' | 'Medium' | 'Low' =
+              bestConf >= 0.65 ? 'High' : bestConf >= 0.35 ? 'Medium' : 'Low';
 
             setMessages((prev) =>
               prev.map((msg) =>
